@@ -223,6 +223,27 @@ section.menu,section.comments{scroll-margin-top:92px}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 
+
+/* ---- mural de comentários ---- */
+.comment-wall{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.wall-summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.wall-avg{font-family:'Bebas Neue',sans-serif;font-size:44px;line-height:1;color:var(--gold2)}
+.wall-summary .stars-show{color:var(--gold2);font-size:22px;letter-spacing:3px;line-height:1}
+.wall-total{color:var(--muted);font-size:14.5px;font-weight:700}
+.wall-list{display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:560px;padding-right:4px;scrollbar-width:thin}
+.comment-card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.comment-card .cc-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.comment-card .cc-name{font-weight:900;font-size:16px;overflow-wrap:anywhere}
+.comment-card .cc-stars{color:var(--gold2);letter-spacing:2px;font-size:15px;line-height:1}
+.comment-card .cc-date{color:var(--muted);font-size:13px;margin-left:auto;white-space:nowrap}
+.comment-card .cc-text{color:var(--cream);margin-top:8px;font-size:15.5px;overflow-wrap:anywhere;white-space:pre-wrap}
+.wall-empty,.wall-status{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.wall-empty .stars-show{color:var(--gold2);font-size:26px;letter-spacing:4px;line-height:1}
+.wall-empty h3{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:32px;letter-spacing:.03em;line-height:1.05}
+.wall-empty p,.wall-status p{color:var(--muted);font-size:15.5px}
+.hp-field{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.comment-form{position:relative}
+@media(max-width:800px){.wall-list{max-height:480px}.comment-wall{padding:20px}}
 </style>
 </head>
 <body>
@@ -306,13 +327,24 @@ section.menu,section.comments{scroll-margin-top:92px}
 
   <section class="comments wrap" id="comentarios" aria-labelledby="comentariosTitle">
     <div class="sec-head"><div><p class="kicker">Sua opinião</p><h2 id="comentariosTitle">Comentários</h2>
-    <p>Provou um lanche ou pastel da Supreme? Conta pra gente como foi. Seu comentário chega direto no WhatsApp da loja.</p></div></div>
+    <p id="commentsIntro">Provou um lanche ou pastel da Supreme? Conta pra gente como foi. Seu comentário chega direto no WhatsApp da loja.</p></div></div>
     <div class="comments-grid">
-      <div class="comment-empty">
-        <span class="stars-show" aria-hidden="true">★★★★★</span>
-        <h3>Seja o primeiro a comentar</h3>
-        <p>Este espaço é para a opinião de quem já provou. Assim que os primeiros comentários chegarem, eles aparecem aqui — com o nome de quem comentou de verdade.</p>
-        <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/supremeburguerr_/" target="_blank" rel="noopener">Ver o Instagram @supremeburguerr_</a>
+      <div class="comment-wall" id="commentWall" aria-live="polite">
+        <div class="wall-summary" id="wallSummary" hidden>
+          <span class="wall-avg" id="wallAvg">0,0</span>
+          <span>
+            <span class="stars-show" id="wallAvgStars" aria-hidden="true">★★★★★</span><br>
+            <span class="wall-total" id="wallTotal"></span>
+          </span>
+        </div>
+        <div class="wall-list" id="wallList">
+          <div class="wall-empty">
+            <span class="stars-show" aria-hidden="true">★★★★★</span>
+            <h3>Seja o primeiro a comentar</h3>
+            <p>Este espaço é para a opinião de quem já provou. Assim que os primeiros comentários chegarem, eles aparecem aqui — com o nome de quem comentou de verdade.</p>
+            <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/supremeburguerr_/" target="_blank" rel="noopener">Ver o Instagram @supremeburguerr_</a>
+          </div>
+        </div>
       </div>
       <form class="comment-form" id="commentForm" novalidate>
         <h3>Deixe seu comentário</h3>
@@ -328,8 +360,12 @@ section.menu,section.comments{scroll-margin-top:92px}
           <label for="commentText">Seu comentário</label>
           <textarea id="commentText" name="comentario" maxlength="500" placeholder="Ex.: o X-Tudo estava delicioso, bem caprichado..."></textarea>
         </div>
-        <button class="btn btn-wa" type="submit">Enviar comentário no WhatsApp</button>
-        <p class="form-note">Vai para o WhatsApp da loja: (91) 99258-3389</p>
+        <div class="hp-field" aria-hidden="true">
+          <label for="commentSite">Não preencha este campo</label>
+          <input id="commentSite" name="site" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <button class="btn btn-wa" type="submit" id="commentSubmit">Enviar comentário no WhatsApp</button>
+        <p class="form-note" id="commentNote">Vai para o WhatsApp da loja: (91) 99258-3389</p>
       </form>
     </div>
   </section>
@@ -587,10 +623,86 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-/* ---- comentários (envia pelo WhatsApp) ---- */
+/* ---- comentários públicos (mural no próprio site) ---- */
+/* ============================================================
+   PARA LIGAR O MURAL: preencha as duas linhas abaixo com os
+   dados do projeto no Supabase (Project URL e chave pública
+   anon/publishable). NUNCA coloque aqui a chave service_role
+   ou secret. Enquanto estiverem vazias, o formulário continua
+   enviando o comentário pelo WhatsApp, como antes.
+   ============================================================ */
+var SUPABASE_URL = 'https://bpkaclupphvroebqcvkx.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_4ybeiYbMHvUhh5_bTArviQ_l1eOnfaG';
 (function(){
   var rating=0,row=document.getElementById('starRow');
   if(!row)return;
+  var configured=!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
+  var wallList=document.getElementById('wallList');
+  var wallSummary=document.getElementById('wallSummary');
+  var submitBtn=document.getElementById('commentSubmit');
+  var sending=false;
+
+  function esc(v){
+    return String(v==null?'':v)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function starsText(n){
+    n=Math.max(0,Math.min(5,Math.round(Number(n)||0)));
+    var out='';for(var i=0;i<5;i++)out+=(i<n?'★':'☆');return out;
+  }
+  function fmtDate(iso){
+    var d=new Date(iso);
+    if(isNaN(d.getTime()))return '';
+    return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  }
+  function emptyWall(){
+    wallSummary.hidden=true;
+    wallList.innerHTML='<div class="wall-empty">'
+      +'<span class="stars-show" aria-hidden="true">★★★★★</span>'
+      +'<h3>Seja o primeiro a comentar</h3>'
+      +'<p>Este espaço é para a opinião de quem já provou. Assim que os primeiros comentários chegarem, eles aparecem aqui — com o nome de quem comentou de verdade.</p>'
+      +'<a class="btn btn-ghost btn-sm" href="https://www.instagram.com/supremeburguerr_/" target="_blank" rel="noopener">Ver o Instagram @supremeburguerr_</a>'
+      +'</div>';
+  }
+  function renderWall(items){
+    if(!items||!items.length){emptyWall();return;}
+    var sum=0;
+    items.forEach(function(c){sum+=Number(c.avaliacao)||0;});
+    var avg=sum/items.length;
+    document.getElementById('wallAvg').textContent=avg.toFixed(1).replace('.',',');
+    document.getElementById('wallAvgStars').textContent=starsText(avg);
+    document.getElementById('wallTotal').textContent=
+      items.length+(items.length===1?' comentário de cliente':' comentários de clientes');
+    wallSummary.hidden=false;
+    wallList.innerHTML=items.map(function(c){
+      var date=fmtDate(c.criado_em);
+      return '<article class="comment-card">'
+        +'<div class="cc-top"><span class="cc-name">'+esc(c.nome)+'</span>'
+        +'<span class="cc-stars" role="img" aria-label="Avaliação '+(Number(c.avaliacao)||0)+' de 5">'+starsText(c.avaliacao)+'</span>'
+        +(date?'<span class="cc-date">'+esc(date)+'</span>':'')
+        +'</div><p class="cc-text">'+esc(c.texto)+'</p></article>';
+    }).join('');
+  }
+  function sbHeaders(extra){
+    var h={'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY};
+    if(extra)for(var k in extra)h[k]=extra[k];
+    return h;
+  }
+  function loadWall(){
+    if(!configured){emptyWall();return;}
+    wallList.innerHTML='<div class="wall-status"><p>Carregando os comentários…</p></div>';
+    fetch(SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/comentarios?select=nome,avaliacao,texto,criado_em&order=criado_em.desc&limit=100',
+      {headers:sbHeaders()})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(function(items){renderWall(items);})
+      .catch(function(){
+        wallSummary.hidden=true;
+        wallList.innerHTML='<div class="wall-status"><p>Não consegui carregar os comentários agora. '
+          +'Confere tua internet e recarrega a página — ou manda tua opinião pelo WhatsApp da loja.</p></div>';
+      });
+  }
+
   for(var i=1;i<=5;i++){(function(n){
     var b=document.createElement('button');
     b.type='button';b.className='star-btn';b.textContent='★';
@@ -605,17 +717,73 @@ requestAnimationFrame(frame);
     });
     row.appendChild(b);
   })(i);}
+
+  if(configured){
+    document.getElementById('commentsIntro').textContent=
+      'Provou um lanche ou pastel da Supreme? Conta pra gente como foi. Teu comentário fica aqui no site, para todo mundo ver.';
+    submitBtn.textContent='Publicar comentário';
+    document.getElementById('commentNote').textContent=
+      'Teu nome, tua avaliação e teu comentário aparecem aqui no site.';
+  }
+  loadWall();
+
   document.getElementById('commentForm').addEventListener('submit',function(e){
     e.preventDefault();
+    if(sending)return;
+    /* honeypot: campo escondido que só robô preenche */
+    if(document.getElementById('commentSite').value){toast('Obrigado pelo comentário!');return;}
     var name=document.getElementById('commentName').value.trim();
     var text=document.getElementById('commentText').value.trim();
     if(!name){toast('Coloca seu nome pra gente saber quem comentou');document.getElementById('commentName').focus();return;}
+    if(name.length>60){toast('Nome muito comprido, usa até 60 letras');return;}
     if(!rating){toast('Escolhe de 1 a 5 estrelas');return;}
     if(!text){toast('Escreve seu comentário');document.getElementById('commentText').focus();return;}
-    var stars='';for(var j=0;j<rating;j++)stars+='★';
-    var msg='Olá, Supreme Burguer! Quero deixar um comentário:\nNome: '+name+'\nAvaliação: '+stars+' ('+rating+'/5)\nComentário: '+text;
-    window.open('https://wa.me/5591992583389?text='+encodeURIComponent(msg),'_blank','noopener');
-    toast('Abrindo o WhatsApp com seu comentário');
+    if(text.length>500){toast('Comentário muito comprido, usa até 500 letras');return;}
+
+    if(!configured){
+      var stars='';for(var j=0;j<rating;j++)stars+='★';
+      var msg='Olá, Supreme Burguer! Quero deixar um comentário:\nNome: '+name+'\nAvaliação: '+stars+' ('+rating+'/5)\nComentário: '+text;
+      window.open('https://wa.me/5591992583389?text='+encodeURIComponent(msg),'_blank','noopener');
+      toast('Abrindo o WhatsApp com seu comentário');
+      return;
+    }
+
+    /* trava contra envio repetido rápido no mesmo aparelho */
+    var last=0;
+    try{last=Number(localStorage.getItem('supreme-ultimo-comentario'))||0;}catch(err){}
+    var wait=60000-(Date.now()-last);
+    if(last&&wait>0){
+      toast('Espera um pouquinho: dá para comentar de novo em '+Math.ceil(wait/1000)+' segundos');
+      return;
+    }
+
+    sending=true;
+    submitBtn.disabled=true;
+    submitBtn.textContent='Publicando…';
+    fetch(SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/comentarios',{
+      method:'POST',
+      headers:sbHeaders({'Content-Type':'application/json','Prefer':'return=minimal'}),
+      body:JSON.stringify({nome:name,avaliacao:rating,texto:text})
+    })
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);})
+      .then(function(){
+        try{localStorage.setItem('supreme-ultimo-comentario',String(Date.now()));}catch(err){}
+        document.getElementById('commentForm').reset();
+        rating=0;
+        row.querySelectorAll('.star-btn').forEach(function(x){
+          x.classList.remove('on');x.setAttribute('aria-pressed','false');
+        });
+        toast('Comentário publicado. Obrigado!');
+        loadWall();
+      })
+      .catch(function(){
+        toast('Não consegui publicar agora. Confere tua internet e tenta de novo.');
+      })
+      .then(function(){
+        sending=false;
+        submitBtn.disabled=false;
+        submitBtn.textContent='Publicar comentário';
+      });
   });
 })();
 })();

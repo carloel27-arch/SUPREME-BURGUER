@@ -377,7 +377,7 @@ section.menu,section.comments{scroll-margin-top:92px}
         <h3>Horário de funcionamento</h3>
         <ul class="hours" id="hoursList">
           <li data-days="1,2,3"><span>Segunda a quarta</span><b>18h às 22h45</b></li>
-          <li data-days="4"><span>Quinta</span><b>21h às 23h</b></li>
+          <li data-days="4"><span>Quinta-feira</span><b>Fechado</b></li>
           <li data-days="5"><span>Sexta</span><b>18h às 22h45</b></li>
           <li data-days="6"><span>Sábado</span><b>21h às 23h</b></li>
           <li data-days="0"><span>Domingo</span><b>17h30 às 23h</b></li>
@@ -508,7 +508,7 @@ renderCart();
 
 /* ---- aberto agora? ---- */
 (function(){
-  var HOURS={0:[17.5,23],1:[18,22.75],2:[18,22.75],3:[18,22.75],4:[21,23],5:[18,22.75],6:[21,23]};
+  var HOURS={0:[17.5,23],1:[18,22.75],2:[18,22.75],3:[18,22.75],4:null,5:[18,22.75],6:[21,23]};
   var NAMES=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
   function fmt(h){var H=Math.floor(h),M=Math.round((h-H)*60);return H+'h'+(M?String(M).padStart(2,'0'):'');}
   try{
@@ -517,9 +517,9 @@ renderCart();
     var day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(map.weekday);
     var now=(parseInt(map.hour,10)%24)+parseInt(map.minute,10)/60;
     var today=HOURS[day],dot=document.getElementById('statusDot'),txt=document.getElementById('statusText');
-    if(now>=today[0]&&now<today[1]){dot.className='dot open';txt.textContent='Aberto agora · hoje até às '+fmt(today[1]);}
-    else if(now<today[0]){dot.className='dot closed';txt.textContent='Fechado agora · abre hoje ('+NAMES[day]+') às '+fmt(today[0]);}
-    else{var nd=(day+1)%7;dot.className='dot closed';txt.textContent='Fechado agora · abre '+NAMES[nd]+' às '+fmt(HOURS[nd][0]);}
+    if(today&&now>=today[0]&&now<today[1]){dot.className='dot open';txt.textContent='Aberto agora · hoje até às '+fmt(today[1]);}
+    else if(today&&now<today[0]){dot.className='dot closed';txt.textContent='Fechado agora · abre hoje ('+NAMES[day]+') às '+fmt(today[0]);}
+    else{var nd=day;do{nd=(nd+1)%7;}while(!HOURS[nd]);dot.className='dot closed';txt.textContent=(today?'Fechado agora':'Fechado hoje ('+NAMES[day]+')')+' · abre '+NAMES[nd]+' às '+fmt(HOURS[nd][0]);}
     document.querySelectorAll('#hoursList li').forEach(function(li){
       if(li.getAttribute('data-days').split(',').map(Number).indexOf(day)>=0)li.classList.add('today');});
   }catch(e){}
